@@ -33,11 +33,14 @@
         <span id="currentDateLabel" class="text-xs font-medium" style="color: var(--ink-muted);"></span>
         <span id="lockBadge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded" style="background-color: var(--sage-soft); color: var(--sage-deep);">已結單</span>
       </div>
-      <div class="text-base font-bold tracking-wide" style="color: var(--sage-deep);">
-        <a href="tel:034258547" class="hover:underline">034258547</a>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-bold tracking-wide" style="color: var(--sage-deep);">
+        <a href="tel:034258547" class="hover:underline">三郎 03 4258547</a>
+        <span style="color: var(--ink-light); font-weight: 400;">｜</span>
+        <a href="tel:034257342" class="hover:underline">中央排骨飯 03 4257342</a>
+        <span class="status-chip-red">10:30前打</span>
       </div>
       <div id="dutyInfoLine" class="text-sm font-medium" style="color: var(--ink-muted);">
-        隨機抽取訂購人打電話、樓下等
+        隨機抽取訂購人打電話、收錢、樓下等
       </div>
     </div>
 
@@ -64,7 +67,6 @@
     <section id="formSection" class="card-surface rounded-lg p-4 border">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">登記便當</h2>
-        <span class="status-chip-green">選擇品項後自動帶入單價</span>
       </div>
 
       <form id="batchOrderForm" onsubmit="submitBatchOrder(event)" class="space-y-3">
@@ -827,13 +829,13 @@
       formSection.classList.add("hidden");
       toggleBtn.textContent = "取消結單";
       if (dutyPerson) {
-        dutyLine.innerHTML = `隨機抽取訂購人打電話、樓下等：<span style="color: var(--sage-deep); font-weight: 700;">★ 中籤值日生：【${escapeHtml(dutyPerson)}】</span>`;
+        dutyLine.innerHTML = `隨機抽取訂購人打電話、收錢、樓下等：<span style="color: var(--sage-deep); font-weight: 700;">★ 中籤值日生：【${escapeHtml(dutyPerson)}】</span>`;
         if (frontDutyBox) {
-          frontDutyBox.innerHTML = `<span>★ 本日抽籤結果（負責打電話、樓下等取餐）：【${escapeHtml(dutyPerson)}】</span><span class="text-xs font-medium px-2 py-0.5 rounded bg-white border" style="border-color: var(--sage-main);">已結單</span>`;
+          frontDutyBox.innerHTML = `<span>★ 本日抽籤結果（負責打電話、收錢、樓下等取餐）：【${escapeHtml(dutyPerson)}】</span><span class="text-xs font-medium px-2 py-0.5 rounded bg-white border" style="border-color: var(--sage-main);">已結單</span>`;
           frontDutyBox.classList.remove("hidden");
         }
       } else {
-        dutyLine.textContent = "隨機抽取訂購人打電話、樓下等（已結單，無訂購人可抽取）";
+        dutyLine.textContent = "隨機抽取訂購人打電話、收錢、樓下等（已結單，無訂購人可抽取）";
         if (frontDutyBox) {
           frontDutyBox.textContent = "★ 本日已結單（無訂購人可抽取）";
           frontDutyBox.classList.remove("hidden");
@@ -845,7 +847,7 @@
       submitBtn.disabled = false;
       formSection.classList.remove("hidden");
       toggleBtn.textContent = "結單並抽籤";
-      dutyLine.textContent = "隨機抽取訂購人打電話、樓下等";
+      dutyLine.textContent = "隨機抽取訂購人打電話、收錢、樓下等";
       if (frontDutyBox) {
         frontDutyBox.classList.add("hidden");
         frontDutyBox.textContent = "";
@@ -1082,7 +1084,7 @@
     const tbody = document.getElementById("orderTableBody");
 
     if (isLocked) {
-      const dutyMsg = dutyPerson ? `（本次打電話、樓下等值日生：${escapeHtml(dutyPerson)}）` : "";
+      const dutyMsg = dutyPerson ? `（本次打電話、收錢、樓下等值日生：${escapeHtml(dutyPerson)}）` : "";
       tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 28px; font-size: 15px; font-weight: 700; color: var(--sage-deep);">本日已結單 ${dutyMsg}</td></tr>`;
     } else if (!currentItems || currentItems.length === 0) {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--ink-muted);">尚無個人登記資料</td></tr>`;
@@ -1369,7 +1371,7 @@
 
     if (isLocked) {
       dutyBox.textContent = dutyPerson
-        ? `★ 本日抽籤結果（負責打電話、樓下等取餐）：【${dutyPerson}】`
+        ? `★ 本日抽籤結果（負責打電話、收錢、樓下等取餐）：【${dutyPerson}】`
         : `★ 本日已結單（無訂購人可抽取）`;
       dutyBox.classList.remove("hidden");
     } else {
