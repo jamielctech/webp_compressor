@@ -1,0 +1,1639 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訂便當</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="if(window.initGoogleAuth) initGoogleAuth();"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen">
+
+<script>
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlzJDxckPzgriJ1uy7D6Nw6UdurwRn-WhujnJOrw27XvRKZpXDdoMPj24xt6Jfc7a6ug/exec";
+  const GOOGLE_CLIENT_ID = "336585754337-qcpm11ihrgafvlpinatipmsnbs5nmuci.apps.googleusercontent.com";
+  const ALLOWED_DOMAIN = "lctech.com.tw";
+  const SUPER_ADMIN_EMAIL = "jamie@lctech.com.tw";
+  const ROW_COUNT = 3;
+</script>
+
+<div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+
+  <div id="globalBanner" class="hidden rounded-lg px-4 py-2.5 text-sm font-medium border"></div>
+
+  <header class="card-surface rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 border">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-xl font-bold" style="color: var(--ink-charcoal);">訂便當</h1>
+        <select id="dateSelect" class="rounded px-2.5 py-1 text-xs font-medium bg-white border" style="border-color: var(--border-stone); color: var(--ink-charcoal);"></select>
+        <span id="currentDateLabel" class="text-xs font-medium" style="color: var(--ink-muted);"></span>
+        <span id="lockBadge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded" style="background-color: var(--sage-soft); color: var(--sage-deep);">已結單</span>
+      </div>
+      <div class="text-base font-bold tracking-wide" style="color: var(--sage-deep);">
+        <a href="tel:034258547" class="hover:underline">034258547</a>
+      </div>
+      <div id="dutyInfoLine" class="text-sm font-medium" style="color: var(--ink-muted);">
+        隨機抽取訂購人打電話、樓下等
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div id="googleBtnContainer"></div>
+      <button onclick="triggerGoogleSignIn()" id="reauthBtn" class="hidden rounded px-3 py-1.5 text-xs font-semibold border" style="border-color: var(--sage-main); color: var(--sage-deep); background-color: var(--sage-soft);">重新 Google 登入</button>
+      <div id="userInfo" class="hidden flex items-center gap-2 text-sm mr-1">
+        <span id="userDisplay" class="font-medium" style="color: var(--ink-charcoal);"></span>
+        <button onclick="logout()" class="text-xs underline" style="color: var(--ink-muted);">登出</button>
+      </div>
+      <button onclick="openAdminModal()" id="adminOpenBtn" class="hidden rounded px-3 py-1.5 text-sm font-medium border" style="border-color: var(--border-stone); color: var(--ink-charcoal); background-color: var(--surface-card);">統計人管理</button>
+    </div>
+  </header>
+
+  <section id="authGateCard" class="card-surface rounded-lg p-8 text-center border space-y-2">
+    <p class="text-base font-semibold" style="color: var(--ink-charcoal);">此頁面僅限 @lctech.com.tw 帳號檢視與登記</p>
+    <p class="text-sm" style="color: var(--ink-muted);">請點選右上角 Google 登入按鈕。</p>
+  </section>
+
+  <div id="mainContent" class="hidden space-y-5">
+
+    <div id="frontDutyBox" class="hidden rounded-lg p-3.5 border text-sm font-bold flex items-center justify-between" style="background-color: var(--sage-soft); border-color: var(--sage-main); color: var(--sage-deep);"></div>
+
+    <section id="formSection" class="card-surface rounded-lg p-4 border">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">登記便當</h2>
+        <span class="status-chip-green">選擇品項後自動帶入單價</span>
+      </div>
+
+      <form id="batchOrderForm" onsubmit="submitBatchOrder(event)" class="space-y-3">
+        <div class="batch-row-grid batch-header-row">
+          <div>便當品項</div>
+          <div class="text-right">單價</div>
+          <div class="text-center">數量</div>
+          <div>備註</div>
+          <div class="text-right">小計</div>
+        </div>
+        <div id="batchRowsContainer" class="space-y-2"></div>
+
+        <div class="checkout-bar flex flex-wrap items-center justify-between gap-3">
+          <div class="text-sm font-semibold" style="color: var(--ink-charcoal);">
+            本次填寫合計：<span id="batchTotalDisplay" class="text-lg font-bold" style="color: var(--sage-deep);">$0</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="submitErrorMsg" class="hidden text-xs font-semibold px-2.5 py-1 rounded" style="background-color: var(--sage-soft); color: var(--sage-deep);"></span>
+            <button type="submit" id="submitBtn" class="sage-primary-btn text-sm font-semibold px-5 py-2 rounded">
+              送出登記
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card-surface total-highlight-card rounded-lg p-4 border flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-bold" style="color: var(--ink-charcoal);">個人累計金額</span>
+        <span id="bentoStatusChip" class="status-chip-green">開放訂購中</span>
+      </div>
+      <span id="totalAmount" class="text-2xl font-bold" style="color: var(--sage-deep);"><span class="price-currency">$</span><span class="price-num">0</span></span>
+    </section>
+
+    <section class="card-surface rounded-lg border p-3 overflow-x-auto">
+      <table class="default-html-table">
+        <colgroup>
+          <col class="col-order-name">
+          <col class="col-order-item">
+          <col class="col-order-price">
+          <col class="col-order-qty">
+          <col class="col-order-sub">
+          <col class="col-order-note">
+          <col class="col-order-action">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>姓名</th>
+            <th>便當品項</th>
+            <th style="text-align: right;">單價</th>
+            <th style="text-align: center;">數量</th>
+            <th style="text-align: right;">小計</th>
+            <th>備註</th>
+            <th style="text-align: center;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="orderTableBody">
+          <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--ink-muted);">載入中</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+
+    <section id="popularSection" class="hidden card-surface rounded-lg p-4 border space-y-3">
+      <div class="flex items-center gap-2">
+        <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">最受歡迎便當</h2>
+        <span class="top-tag-pill">TOP 3</span>
+      </div>
+      <div id="popularList" class="divide-y" style="border-color: var(--border-stone);"></div>
+    </section>
+
+  </div>
+</div>
+
+<!-- 刪除確認 Modal -->
+<div id="deleteConfirmModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center p-4 z-[60]">
+  <div class="card-surface rounded-lg max-w-sm w-full p-5 shadow-lg space-y-4 border">
+    <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-stone);">
+      <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">確認刪除</h2>
+      <button type="button" onclick="cancelDeleteItem()" class="text-sm" style="color: var(--ink-muted);">關閉</button>
+    </div>
+    <p id="deleteConfirmMessage" class="text-sm" style="color: var(--ink-charcoal);">確定要刪除這筆登記項目嗎？</p>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="cancelDeleteItem()" class="rounded px-4 py-1.5 text-sm font-medium border" style="border-color: var(--border-stone); color: var(--ink-charcoal); background-color: var(--surface-card);">取消</button>
+      <button type="button" id="confirmDeleteBtn" onclick="executeConfirmedDelete()" class="rounded px-4 py-1.5 text-sm font-medium text-white" style="background-color: var(--ink-charcoal);">確定刪除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯 Modal -->
+<div id="editModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center p-4 z-[60]">
+  <div class="card-surface rounded-lg max-w-md w-full p-5 shadow-lg space-y-4 border">
+    <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-stone);">
+      <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">編輯登記便當</h2>
+      <button onclick="closeModal('editModal')" class="text-sm" style="color: var(--ink-muted);">關閉</button>
+    </div>
+    <form id="editForm" onsubmit="saveEditItem(event)" class="space-y-3">
+      <input type="hidden" id="editItemId">
+      <div>
+        <label class="block text-xs font-semibold mb-1" style="color: var(--ink-muted);">便當品項</label>
+        <select id="editName" onchange="onEditMenuSelect()" class="w-full rounded px-3 py-2 text-sm border bg-white" style="border-color: var(--border-stone);"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1" style="color: var(--ink-muted);">單價（自動帶入）</label>
+          <input type="number" id="editPrice" readonly class="w-full rounded px-3 py-2 text-sm border bg-gray-100 text-gray-700" style="border-color: var(--border-stone);">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" style="color: var(--ink-muted);">數量</label>
+          <input type="number" id="editQty" min="1" oninput="calcEditSubtotal()" class="w-full rounded px-3 py-2 text-sm border bg-white" style="border-color: var(--border-stone);">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1" style="color: var(--ink-muted);">備註</label>
+        <input type="text" id="editNote" placeholder="備註" class="w-full rounded px-3 py-2 text-sm border bg-white" style="border-color: var(--border-stone);">
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--border-stone);">
+        <span class="text-sm font-semibold">小計：<span id="editSubtotalDisplay" class="text-base font-bold" style="color: var(--sage-deep);">$0</span></span>
+        <div class="flex items-center gap-2">
+          <span id="editErrorMsg" class="hidden text-xs font-semibold px-2 py-0.5 rounded" style="background-color: var(--sage-soft); color: var(--sage-deep);"></span>
+          <button type="submit" id="saveEditBtn" class="sage-primary-btn text-sm px-4 py-2 rounded font-medium">儲存修改</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 統計人管理 Modal -->
+<div id="adminModal" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center p-4 z-50">
+  <div id="adminModalCard" class="card-surface rounded-lg max-w-5xl w-full p-5 shadow-lg space-y-4 max-h-[88vh] flex flex-col border transition-all">
+    <div class="flex justify-between items-center border-b pb-2" style="border-color: var(--border-stone);">
+      <h2 class="text-base font-bold" style="color: var(--ink-charcoal);">統計人管理</h2>
+      <div class="flex items-center gap-3">
+        <button type="button" id="adminMaximizeBtn" onclick="toggleAdminMaximize()" class="rounded px-2.5 py-1 text-xs font-semibold border" style="border-color: var(--border-stone); color: var(--ink-charcoal); background-color: var(--bg-warm-stone);">最大化</button>
+        <button type="button" onclick="closeModal('adminModal')" class="text-sm" style="color: var(--ink-muted);">關閉</button>
+      </div>
+    </div>
+
+    <div id="adminModalBanner" class="hidden rounded px-3 py-2 text-xs font-semibold border"></div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button onclick="adminLoadPreview()" class="sage-primary-btn text-sm px-4 py-1.5 rounded font-medium">重新整理</button>
+      <button onclick="adminCreateTodaySheet()" id="createTodayBtn" class="rounded px-4 py-1.5 text-sm font-medium border" style="border-color: var(--sage-main); color: var(--sage-deep); background-color: var(--sage-soft);">新增今日分頁</button>
+      <button onclick="adminToggleLock()" id="toggleLockBtn" class="rounded px-4 py-1.5 text-sm font-medium text-white" style="background-color: var(--ink-charcoal);">結單並抽籤</button>
+      <button onclick="adminTogglePopular()" id="togglePopularBtn" class="hidden rounded px-4 py-1.5 text-sm font-medium border" style="border-color: var(--border-stone); color: var(--ink-charcoal); background-color: var(--surface-card);">最受歡迎便當：已關閉</button>
+    </div>
+
+    <div id="adminPreviewMeta" class="hidden text-sm font-semibold px-3 py-2 rounded border" style="background-color: var(--bg-warm-stone); border-color: var(--border-stone); color: var(--ink-charcoal);"></div>
+
+    <div id="adminDutyBox" class="hidden text-sm font-bold px-3 py-2.5 rounded border" style="background-color: var(--sage-soft); border-color: var(--sage-main); color: var(--sage-deep);"></div>
+
+    <div class="overflow-y-auto flex-1 space-y-4 pr-1">
+
+      <!-- 僅 Jamie 可見：便當菜單與價格管理（資料庫） -->
+      <div id="menuManagerBox" class="hidden rounded p-3 space-y-3 border" style="background-color: var(--bg-warm-stone); border-color: var(--sage-main);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold" style="color: var(--sage-deep);">★ 菜單與價格資料庫管理</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="newMenuItemName" placeholder="新品項名稱（例如：雞腿飯）" class="rounded px-3 py-1.5 text-sm border bg-white flex-1 min-w-[160px]" style="border-color: var(--border-stone);">
+          <input type="number" id="newMenuItemPrice" min="0" placeholder="單價" class="rounded px-3 py-1.5 text-sm border bg-white w-28" style="border-color: var(--border-stone);">
+          <button type="button" onclick="adminAddMenuItem()" class="sage-primary-btn text-xs px-4 py-2 rounded font-semibold">新增品項</button>
+        </div>
+
+        <div class="overflow-x-auto bg-white">
+          <table class="default-html-table">
+            <thead>
+              <tr>
+                <th style="width: 45%;">便當品項</th>
+                <th style="width: 25%; text-align: right;">資料庫單價</th>
+                <th style="width: 30%; text-align: center;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminMenuBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 1. 目前品項統計 -->
+      <div id="adminSummaryBox" class="hidden rounded p-3 space-y-3 border" style="background-color: var(--sage-soft); border-color: var(--border-stone);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold" style="color: var(--ink-charcoal);">1. 目前品項統計（打電話訂餐用）</span>
+          <button onclick="copyAdminSummaryText()" class="sage-primary-btn text-xs px-3 py-1 rounded font-medium">複製訂餐清單</button>
+        </div>
+        <div class="overflow-x-auto bg-white">
+          <table class="default-html-table">
+            <colgroup>
+              <col class="col-sum-item">
+              <col class="col-sum-price">
+              <col class="col-sum-qty">
+              <col class="col-sum-total">
+              <col class="col-sum-note">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>便當品項</th>
+                <th style="text-align: right;">單價</th>
+                <th style="text-align: center;">總數量</th>
+                <th style="text-align: right;">總金額</th>
+                <th>備註彙整</th>
+              </tr>
+            </thead>
+            <tbody id="adminSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. 所有人訂購資料 - 個人累積金額 -->
+      <div id="adminUserTotalsBox" class="hidden rounded p-3 space-y-2 border" style="background-color: var(--bg-warm-stone); border-color: var(--border-stone);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold" style="color: var(--ink-charcoal);">2. 所有人訂購資料（個人累積金額）</span>
+          <span class="text-sm font-bold" style="color: var(--sage-deep);">全體訂單總價：<span id="adminGrandTotalText">$0</span></span>
+        </div>
+        <div class="overflow-x-auto bg-white">
+          <table class="default-html-table">
+            <colgroup>
+              <col class="col-user-name">
+              <col class="col-user-count">
+              <col class="col-user-total">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>姓名</th>
+                <th style="text-align: center;">便當總數</th>
+                <th style="text-align: right;">應付總價</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserTotalsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. 所有人訂購資料 - 每筆明細 -->
+      <div id="adminListBox" class="rounded p-3 space-y-2 border overflow-x-auto" style="background-color: var(--surface-card); border-color: var(--border-stone);">
+        <div class="text-xs font-bold" style="color: var(--ink-charcoal);">3. 所有人訂購明細</div>
+        <table class="default-html-table">
+          <colgroup>
+            <col class="col-admin-name">
+            <col class="col-admin-item">
+            <col class="col-admin-price">
+            <col class="col-admin-qty">
+            <col class="col-admin-sub">
+            <col class="col-admin-note">
+            <col class="col-admin-action">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>姓名</th>
+              <th>便當品項</th>
+              <th style="text-align: right;">單價</th>
+              <th style="text-align: center;">數量</th>
+              <th style="text-align: right;">小計</th>
+              <th>備註</th>
+              <th style="text-align: center;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="adminPreviewBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentUser = null;
+  let menuItems = [];
+  let currentItems = [];
+  let currentBatchTotal = 0;
+  let adminAllItems = [];
+  let adminUserTotals = [];
+  let adminGrandTotal = 0;
+  let isLocked = false;
+  let dutyPerson = "";
+  let popularEnabled = false;
+  let popularItems = [];
+  let isAdminMaximized = false;
+  let needsReauth = false;
+  let pendingAction = null;
+  let pendingDeleteState = null;
+
+  // 與原本 index.html 完全相同的初始化結構，確保 Google 登入按鈕正常顯示
+  window.onload = () => {
+    renderBatchRows();
+    updateTodayBtnLabel();
+    initGoogleAuth();
+    restoreUser();
+    document.getElementById("dateSelect").addEventListener("change", (e) => {
+      if (currentUser) loadData(e.target.value);
+    });
+  };
+
+  function getTodayDateStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function updateTodayBtnLabel() {
+    const btn = document.getElementById("createTodayBtn");
+    if (btn) {
+      btn.textContent = `新增今日分頁（${getTodayDateStr()}）`;
+    }
+  }
+
+  function isSuperAdmin() {
+    return currentUser && currentUser.email === SUPER_ADMIN_EMAIL;
+  }
+
+  function toggleAdminMaximize() {
+    isAdminMaximized = !isAdminMaximized;
+    const modal = document.getElementById("adminModal");
+    const card = document.getElementById("adminModalCard");
+    const btn = document.getElementById("adminMaximizeBtn");
+
+    if (isAdminMaximized) {
+      modal.classList.remove("p-4");
+      modal.classList.add("p-0");
+      card.classList.remove("max-w-5xl", "rounded-lg", "max-h-[88vh]");
+      card.classList.add("max-w-none", "w-full", "h-full", "max-h-screen", "rounded-none");
+      btn.textContent = "還原視窗";
+    } else {
+      modal.classList.remove("p-0");
+      modal.classList.add("p-4");
+      card.classList.remove("max-w-none", "w-full", "h-full", "max-h-screen", "rounded-none");
+      card.classList.add("max-w-5xl", "rounded-lg", "max-h-[88vh]");
+      btn.textContent = "最大化";
+    }
+  }
+
+  function showAdminBanner(msg, isError = true) {
+    const el = document.getElementById("adminModalBanner");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    if (isError) {
+      el.style.backgroundColor = "var(--surface-card)";
+      el.style.borderColor = "var(--ink-charcoal)";
+      el.style.color = "var(--ink-charcoal)";
+    } else {
+      el.style.backgroundColor = "var(--sage-soft)";
+      el.style.borderColor = "var(--sage-main)";
+      el.style.color = "var(--sage-deep)";
+    }
+  }
+
+  function hideAdminBanner() {
+    const el = document.getElementById("adminModalBanner");
+    el.textContent = "";
+    el.classList.add("hidden");
+  }
+
+  function isTokenExpired(token) {
+    try {
+      const payload = parseJwt(token);
+      if (!payload || !payload.exp) return true;
+      const nowSec = Math.floor(Date.now() / 1000);
+      return Number(payload.exp) <= (nowSec + 15);
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function triggerGoogleSignIn(nextAction = null) {
+    pendingAction = nextAction;
+    needsReauth = true;
+    updateUserUI();
+    showBanner("登入已逾時，請點擊「重新 Google 登入」或完成驗證", true);
+    if (window.google && google.accounts && google.accounts.id) {
+      google.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          const btnEl = document.getElementById("googleBtnContainer");
+          if (btnEl) {
+            btnEl.classList.remove("hidden");
+          }
+        }
+      });
+    }
+  }
+
+  function buildMenuOptionsHtml(selectedName = "") {
+    let opts = `<option value="">-- 請選擇便當品項 --</option>`;
+    (menuItems || []).forEach(m => {
+      const sel = m.name === selectedName ? "selected" : "";
+      opts += `<option value="${escapeHtml(m.name)}" data-price="${Number(m.price)}" ${sel}>${escapeHtml(m.name)} ($${Number(m.price)})</option>`;
+    });
+    return opts;
+  }
+
+  function refreshAllDropdowns() {
+    for (let i = 0; i < ROW_COUNT; i++) {
+      const sel = document.getElementById(`name_${i}`);
+      if (!sel) continue;
+      const prevVal = sel.value;
+      sel.innerHTML = buildMenuOptionsHtml(prevVal);
+      onRowMenuSelect(i, false);
+    }
+  }
+
+  function renderBatchRows() {
+    const container = document.getElementById("batchRowsContainer");
+    let html = "";
+    for (let i = 0; i < ROW_COUNT; i++) {
+      html += `
+        <div class="batch-row-grid p-2.5 rounded border" style="border-color: var(--border-stone); background-color: var(--bg-warm-stone);">
+          <div class="min-w-0">
+            <select id="name_${i}" onchange="onRowMenuSelect(${i}, true)" class="w-full rounded px-2.5 py-1.5 text-sm bg-white border" style="border-color: var(--border-stone);">
+              ${buildMenuOptionsHtml()}
+            </select>
+          </div>
+          <div class="min-w-0">
+            <input type="number" id="price_${i}" readonly placeholder="單價" class="w-full rounded px-2.5 py-1.5 text-sm bg-gray-100 text-gray-700 border text-right" style="border-color: var(--border-stone);">
+          </div>
+          <div class="min-w-0">
+            <div class="qty-stepper flex flex-row items-center justify-center flex-nowrap gap-1">
+              <button type="button" onclick="changeRowQty(${i}, -1)" class="qty-step-btn" aria-label="減少數量">-</button>
+              <input type="number" id="qty_${i}" value="1" min="1" oninput="clearSubmitError(); calcBatchTotal();" class="w-full min-w-0 text-center text-sm py-1.5 px-1 focus:outline-none">
+              <button type="button" onclick="changeRowQty(${i}, 1)" class="qty-step-btn" aria-label="增加數量">+</button>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <input type="text" id="note_${i}" placeholder="備註" class="w-full rounded px-2.5 py-1.5 text-sm bg-white border" style="border-color: var(--border-stone);">
+          </div>
+          <div class="text-right font-semibold text-xs min-w-0" style="color: var(--ink-charcoal);">
+            <span id="sub_${i}">$0</span>
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  function onRowMenuSelect(idx, clearErr = true) {
+    if (clearErr) clearSubmitError();
+    const sel = document.getElementById(`name_${idx}`);
+    const priceInput = document.getElementById(`price_${idx}`);
+    const found = (menuItems || []).find(m => m.name === sel.value);
+    if (found) {
+      priceInput.value = Number(found.price);
+    } else {
+      priceInput.value = "";
+    }
+    calcBatchTotal();
+  }
+
+  function changeRowQty(idx, delta) {
+    const el = document.getElementById(`qty_${idx}`);
+    el.value = Math.max(1, (Number(el.value) || 1) + delta);
+    clearSubmitError();
+    calcBatchTotal();
+  }
+
+  function setSubmitError(msg) {
+    const el = document.getElementById("submitErrorMsg");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearSubmitError() {
+    const el = document.getElementById("submitErrorMsg");
+    el.textContent = "";
+    el.classList.add("hidden");
+  }
+
+  function setEditError(msg) {
+    const el = document.getElementById("editErrorMsg");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearEditError() {
+    const el = document.getElementById("editErrorMsg");
+    el.textContent = "";
+    el.classList.add("hidden");
+  }
+
+  function getSavedRegisteredTotal() {
+    if (isLocked || !currentItems || currentItems.length === 0) return 0;
+    return currentItems.reduce((acc, item) => acc + (Number(item.subtotal) || 0), 0);
+  }
+
+  function updateCombinedTotalDisplay() {
+    const savedTotal = getSavedRegisteredTotal();
+    const combined = savedTotal + currentBatchTotal;
+    document.getElementById("totalAmount").innerHTML = formatPriceHtml(combined);
+  }
+
+  function calcBatchTotal() {
+    let sum = 0;
+    for (let i = 0; i < ROW_COUNT; i++) {
+      const name = document.getElementById(`name_${i}`).value.trim();
+      const price = Math.max(0, Number(document.getElementById(`price_${i}`).value) || 0);
+      const qty = Math.max(1, Number(document.getElementById(`qty_${i}`).value) || 1);
+      const sub = name ? price * qty : 0;
+      document.getElementById(`sub_${i}`).innerHTML = formatPriceHtml(sub);
+      sum += sub;
+    }
+    currentBatchTotal = sum;
+    document.getElementById("batchTotalDisplay").innerHTML = formatPriceHtml(sum);
+    updateCombinedTotalDisplay();
+  }
+
+  function showBanner(msg, isError = true) {
+    const el = document.getElementById("globalBanner");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    if (isError) {
+      el.style.backgroundColor = "var(--surface-card)";
+      el.style.borderColor = "var(--ink-charcoal)";
+      el.style.color = "var(--ink-charcoal)";
+    } else {
+      el.style.backgroundColor = "var(--sage-soft)";
+      el.style.borderColor = "var(--sage-main)";
+      el.style.color = "var(--sage-deep)";
+    }
+  }
+
+  function hideBanner() {
+    document.getElementById("globalBanner").classList.add("hidden");
+  }
+
+  let gsiReady = false;
+  function initGoogleAuth(attempt = 0) {
+    if (gsiReady) return;
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      if (attempt < 30) {
+        setTimeout(() => initGoogleAuth(attempt + 1), 200);
+      }
+      return;
+    }
+    gsiReady = true;
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleCredentialResponse,
+      hd: ALLOWED_DOMAIN,
+      auto_select: false
+    });
+    const btnContainer = document.getElementById("googleBtnContainer");
+    if (btnContainer) {
+      btnContainer.innerHTML = "";
+      google.accounts.id.renderButton(
+        btnContainer,
+        { theme: "outline", size: "medium", width: 220 }
+      );
+    }
+  }
+
+  function handleCredentialResponse(response) {
+    const token = response.credential;
+    const payload = parseJwt(token);
+    const email = (payload.email || "").toLowerCase();
+    if (!email.endsWith("@" + ALLOWED_DOMAIN)) {
+      currentUser = null;
+      needsReauth = false;
+      localStorage.removeItem("bento_user");
+      updateUserUI();
+      showBanner("僅允許 @" + ALLOWED_DOMAIN + " 帳號", true);
+      return;
+    }
+    needsReauth = false;
+    hideBanner();
+    const rawName = payload.name ? payload.name.trim() : email.split("@")[0];
+    currentUser = {
+      idToken: token,
+      email: email,
+      name: rawName
+    };
+    localStorage.setItem("bento_user", JSON.stringify(currentUser));
+    updateUserUI();
+    loadData();
+    if (typeof pendingAction === "function") {
+      const fn = pendingAction;
+      pendingAction = null;
+      fn();
+    }
+  }
+
+  function restoreUser() {
+    const saved = localStorage.getItem("bento_user");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.idToken && parsed.name && parsed.email) {
+          if (isTokenExpired(parsed.idToken)) {
+            localStorage.removeItem("bento_user");
+            currentUser = null;
+            updateUserUI();
+            return;
+          }
+          currentUser = parsed;
+          updateUserUI();
+          loadData();
+          return;
+        }
+      } catch (e) {
+        localStorage.removeItem("bento_user");
+      }
+    }
+    currentUser = null;
+    updateUserUI();
+  }
+
+  function logout() {
+    currentUser = null;
+    currentItems = [];
+    currentBatchTotal = 0;
+    adminAllItems = [];
+    adminUserTotals = [];
+    adminGrandTotal = 0;
+    dutyPerson = "";
+    needsReauth = false;
+    pendingAction = null;
+    pendingDeleteState = null;
+    localStorage.removeItem("bento_user");
+    if (window.google && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+    updateUserUI();
+  }
+
+  function updateUserUI() {
+    const btn = document.getElementById("googleBtnContainer");
+    const reauthBtn = document.getElementById("reauthBtn");
+    const info = document.getElementById("userInfo");
+    const display = document.getElementById("userDisplay");
+    const gate = document.getElementById("authGateCard");
+    const main = document.getElementById("mainContent");
+    const adminBtn = document.getElementById("adminOpenBtn");
+
+    if (currentUser) {
+      btn.classList.add("hidden");
+      info.classList.remove("hidden");
+      display.textContent = currentUser.name;
+      gate.classList.add("hidden");
+      main.classList.remove("hidden");
+      adminBtn.classList.remove("hidden");
+      const toggleLockBtn = document.getElementById("toggleLockBtn");
+      if (toggleLockBtn) {
+        if (isSuperAdmin()) {
+          toggleLockBtn.classList.remove("hidden");
+        } else {
+          toggleLockBtn.classList.add("hidden");
+        }
+      }
+      const togglePopularBtn = document.getElementById("togglePopularBtn");
+      if (togglePopularBtn) {
+        if (isSuperAdmin()) {
+          togglePopularBtn.classList.remove("hidden");
+        } else {
+          togglePopularBtn.classList.add("hidden");
+        }
+      }
+      if (needsReauth || isTokenExpired(currentUser.idToken)) {
+        reauthBtn.classList.remove("hidden");
+      } else {
+        reauthBtn.classList.add("hidden");
+      }
+    } else {
+      btn.classList.remove("hidden");
+      reauthBtn.classList.add("hidden");
+      info.classList.add("hidden");
+      display.textContent = "";
+      gate.classList.remove("hidden");
+      main.classList.add("hidden");
+      adminBtn.classList.add("hidden");
+      closeModal("adminModal");
+      initGoogleAuth();
+    }
+  }
+
+  function parseJwt(token) {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(atob(base64).split('').map(c =>
+      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+    ).join(''));
+    return JSON.parse(jsonPayload);
+  }
+
+  async function apiCall(payload) {
+    if (!GAS_API_URL || !GAS_API_URL.startsWith("https://script.google.com/")) {
+      throw new Error("未設定有效的 GAS_API_URL");
+    }
+    const reqBody = Object.assign({ app: "bento" }, payload);
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(reqBody)
+    });
+    if (!res.ok) throw new Error("後端回應異常");
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error("後端回應格式錯誤");
+    }
+  }
+
+  async function loadData(dateStr = "") {
+    if (!currentUser) return;
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => loadData(dateStr));
+      return;
+    }
+    try {
+      const res = await apiCall({ action: "get", date: dateStr, idToken: currentUser.idToken });
+      if (res.status !== "success") {
+        if (res.code === "AUTH_REQUIRED") {
+          triggerGoogleSignIn(() => loadData(dateStr));
+          return;
+        }
+        showBanner(res.message || "讀取失敗", true);
+        return;
+      }
+      hideBanner();
+      isLocked = Boolean(res.isLocked);
+      dutyPerson = String(res.dutyPerson || "");
+      popularEnabled = Boolean(res.popularEnabled);
+      popularItems = Array.isArray(res.popularItems) ? res.popularItems : [];
+      menuItems = Array.isArray(res.menu) ? res.menu : [];
+      currentItems = isLocked ? [] : (res.items || []);
+
+      refreshAllDropdowns();
+
+      const select = document.getElementById("dateSelect");
+      const dateLabel = document.getElementById("currentDateLabel");
+      const dates = res.dates && res.dates.length ? res.dates : (res.date ? [res.date] : []);
+      if (dates.length > 0) {
+        select.innerHTML = dates.map(d => `<option value="${d}" ${d === res.date ? "selected" : ""}>${d}</option>`).join("");
+      } else {
+        select.innerHTML = `<option value="${getTodayDateStr()}">${getTodayDateStr()}</option>`;
+      }
+      if (dateLabel) {
+        dateLabel.textContent = res.date ? `（${res.date}）` : "";
+      }
+
+      updateLockUI();
+      updatePopularToggleUI();
+      renderTable();
+      renderPopularSection();
+    } catch (err) {
+      showBanner(err.message || "連線失敗", true);
+    }
+  }
+
+  function updateLockUI() {
+    const badge = document.getElementById("lockBadge");
+    const submitBtn = document.getElementById("submitBtn");
+    const toggleBtn = document.getElementById("toggleLockBtn");
+    const formSection = document.getElementById("formSection");
+    const dutyLine = document.getElementById("dutyInfoLine");
+
+    const frontDutyBox = document.getElementById("frontDutyBox");
+    const bentoStatusChip = document.getElementById("bentoStatusChip");
+    if (isLocked) {
+      if (bentoStatusChip) { bentoStatusChip.className = "status-chip-red"; bentoStatusChip.textContent = "本日已結單"; }
+      badge.classList.remove("hidden");
+      submitBtn.disabled = true;
+      formSection.classList.add("hidden");
+      toggleBtn.textContent = "取消結單";
+      if (dutyPerson) {
+        dutyLine.innerHTML = `隨機抽取訂購人打電話、樓下等：<span style="color: var(--sage-deep); font-weight: 700;">★ 中籤值日生：【${escapeHtml(dutyPerson)}】</span>`;
+        if (frontDutyBox) {
+          frontDutyBox.innerHTML = `<span>★ 本日抽籤結果（負責打電話、樓下等取餐）：【${escapeHtml(dutyPerson)}】</span><span class="text-xs font-medium px-2 py-0.5 rounded bg-white border" style="border-color: var(--sage-main);">已結單</span>`;
+          frontDutyBox.classList.remove("hidden");
+        }
+      } else {
+        dutyLine.textContent = "隨機抽取訂購人打電話、樓下等（已結單，無訂購人可抽取）";
+        if (frontDutyBox) {
+          frontDutyBox.textContent = "★ 本日已結單（無訂購人可抽取）";
+          frontDutyBox.classList.remove("hidden");
+        }
+      }
+    } else {
+      if (bentoStatusChip) { bentoStatusChip.className = "status-chip-green"; bentoStatusChip.textContent = "開放訂購中"; }
+      badge.classList.add("hidden");
+      submitBtn.disabled = false;
+      formSection.classList.remove("hidden");
+      toggleBtn.textContent = "結單並抽籤";
+      dutyLine.textContent = "隨機抽取訂購人打電話、樓下等";
+      if (frontDutyBox) {
+        frontDutyBox.classList.add("hidden");
+        frontDutyBox.textContent = "";
+      }
+    }
+  }
+
+  async function submitBatchOrder(e) {
+    e.preventDefault();
+    clearSubmitError();
+    if (!currentUser || isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => submitBatchOrder(e));
+      return;
+    }
+    if (isLocked) {
+      setSubmitError("本日已結單");
+      return;
+    }
+
+    const rowsToAdd = [];
+    for (let i = 0; i < ROW_COUNT; i++) {
+      const name = document.getElementById(`name_${i}`).value.trim();
+      const qtyRaw = document.getElementById(`qty_${i}`).value.trim();
+      const note = document.getElementById(`note_${i}`).value.trim();
+
+      if (name) {
+        if (qtyRaw === "" || isNaN(Number(qtyRaw)) || Number(qtyRaw) < 1) {
+          setSubmitError("數量必須大於 0");
+          return;
+        }
+        rowsToAdd.push({
+          name: name,
+          qty: Math.floor(Number(qtyRaw)),
+          note: note
+        });
+      }
+    }
+
+    if (rowsToAdd.length === 0) {
+      setSubmitError("請至少選擇一項便當");
+      return;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    const dateStr = document.getElementById("dateSelect").value || getTodayDateStr();
+
+    try {
+      const res = await apiCall({
+        action: "addBatch",
+        date: dateStr,
+        idToken: currentUser.idToken,
+        rows: rowsToAdd
+      });
+
+      if (res.status === "success") {
+        clearSubmitError();
+        hideBanner();
+        currentItems = isLocked ? [] : (res.items || []);
+        if (Array.isArray(res.menu)) {
+          menuItems = res.menu;
+        }
+        document.getElementById("batchOrderForm").reset();
+        refreshAllDropdowns();
+        for (let i = 0; i < ROW_COUNT; i++) {
+          document.getElementById(`qty_${i}`).value = 1;
+          document.getElementById(`price_${i}`).value = "";
+        }
+        calcBatchTotal();
+        renderTable();
+      } else {
+        if (res.code === "AUTH_REQUIRED") {
+          triggerGoogleSignIn(() => submitBatchOrder(e));
+          return;
+        }
+        setSubmitError(res.message || "送出失敗");
+      }
+    } catch (err) {
+      setSubmitError(err.message || "送出失敗");
+    } finally {
+      btn.disabled = isLocked;
+    }
+  }
+
+  function openEditModal(itemId) {
+    if (isLocked) return;
+    clearEditError();
+    const item = currentItems.find(x => x.itemId === itemId);
+    if (!item) return;
+    document.getElementById("editItemId").value = item.itemId;
+    const editSel = document.getElementById("editName");
+    editSel.innerHTML = buildMenuOptionsHtml(item.itemName);
+    document.getElementById("editPrice").value = item.price || 0;
+    document.getElementById("editQty").value = item.qty || 1;
+    document.getElementById("editNote").value = item.note || "";
+    calcEditSubtotal();
+    document.getElementById("editModal").classList.remove("hidden");
+  }
+
+  function onEditMenuSelect() {
+    clearEditError();
+    const sel = document.getElementById("editName");
+    const found = (menuItems || []).find(m => m.name === sel.value);
+    document.getElementById("editPrice").value = found ? Number(found.price) : 0;
+    calcEditSubtotal();
+  }
+
+  function calcEditSubtotal() {
+    clearEditError();
+    const price = Number(document.getElementById("editPrice").value) || 0;
+    const qty = Math.max(1, Number(document.getElementById("editQty").value) || 1);
+    document.getElementById("editSubtotalDisplay").innerHTML = formatPriceHtml(price * qty);
+  }
+
+  async function saveEditItem(e) {
+    e.preventDefault();
+    clearEditError();
+    if (!currentUser || isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => saveEditItem(e));
+      return;
+    }
+    if (isLocked) return;
+
+    const itemId = document.getElementById("editItemId").value.trim();
+    const name = document.getElementById("editName").value.trim();
+    const qtyRaw = document.getElementById("editQty").value.trim();
+    if (!itemId || !name || qtyRaw === "" || isNaN(Number(qtyRaw)) || Number(qtyRaw) < 1) {
+      setEditError("請選擇便當與正確數量");
+      return;
+    }
+
+    const btn = document.getElementById("saveEditBtn");
+    btn.disabled = true;
+    const dateStr = document.getElementById("dateSelect").value;
+
+    try {
+      const res = await apiCall({
+        action: "update",
+        date: dateStr,
+        idToken: currentUser.idToken,
+        itemId: itemId,
+        name: name,
+        qty: Math.floor(Number(qtyRaw)),
+        note: document.getElementById("editNote").value.trim()
+      });
+
+      if (res.status === "success") {
+        clearEditError();
+        hideBanner();
+        currentItems = res.items || [];
+        closeModal("editModal");
+        renderTable();
+      } else {
+        if (res.code === "AUTH_REQUIRED") {
+          triggerGoogleSignIn(() => saveEditItem(e));
+          return;
+        }
+        setEditError(res.message || "修改失敗");
+      }
+    } catch (err) {
+      setEditError(err.message || "修改失敗");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function openDeleteConfirmModal(mode, itemId, labelText = "") {
+    if (!itemId) return;
+    pendingDeleteState = { mode: mode, itemId: itemId };
+    const msgEl = document.getElementById("deleteConfirmMessage");
+    msgEl.textContent = labelText
+      ? `確定要刪除「${labelText}」這筆登記項目嗎？`
+      : "確定要刪除這筆登記項目嗎？";
+    document.getElementById("confirmDeleteBtn").disabled = false;
+    document.getElementById("deleteConfirmModal").classList.remove("hidden");
+  }
+
+  function cancelDeleteItem() {
+    pendingDeleteState = null;
+    document.getElementById("deleteConfirmModal").classList.add("hidden");
+  }
+
+  async function executeConfirmedDelete() {
+    if (!pendingDeleteState) return;
+    const { mode, itemId } = pendingDeleteState;
+    const btn = document.getElementById("confirmDeleteBtn");
+    btn.disabled = true;
+    try {
+      if (mode === "admin") {
+        await performAdminDelete(itemId);
+      } else {
+        await performUserDelete(itemId);
+      }
+    } finally {
+      cancelDeleteItem();
+    }
+  }
+
+  async function performUserDelete(itemId) {
+    if (!currentUser || isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => performUserDelete(itemId));
+      return;
+    }
+    if (isLocked || !itemId) return;
+    const dateStr = document.getElementById("dateSelect").value;
+    try {
+      const res = await apiCall({
+        action: "delete",
+        date: dateStr,
+        idToken: currentUser.idToken,
+        itemId: itemId
+      });
+      if (res.status === "success") {
+        hideBanner();
+        currentItems = res.items || [];
+        renderTable();
+      } else if (res.code === "AUTH_REQUIRED") {
+        triggerGoogleSignIn(() => performUserDelete(itemId));
+      } else {
+        showBanner(res.message || "刪除失敗", true);
+      }
+    } catch (err) {
+      showBanner(err.message || "刪除失敗", true);
+    }
+  }
+
+  function deleteItem(itemId) {
+    if (isLocked || !itemId) return;
+    const target = currentItems.find(x => x.itemId === itemId);
+    openDeleteConfirmModal("user", itemId, target ? target.itemName : "");
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("orderTableBody");
+
+    if (isLocked) {
+      const dutyMsg = dutyPerson ? `（本次打電話、樓下等值日生：${escapeHtml(dutyPerson)}）` : "";
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 28px; font-size: 15px; font-weight: 700; color: var(--sage-deep);">本日已結單 ${dutyMsg}</td></tr>`;
+    } else if (!currentItems || currentItems.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--ink-muted);">尚無個人登記資料</td></tr>`;
+    } else {
+      tbody.innerHTML = currentItems.map(item => {
+        const safeId = escapeHtml(item.itemId || "");
+        const actionCell = safeId
+          ? `<button onclick="openEditModal('${safeId}')" style="color: var(--sage-deep); text-decoration: underline; margin-right: 8px; font-size: 12px;">編輯</button><button onclick="deleteItem('${safeId}')" style="color: var(--ink-charcoal); text-decoration: underline; font-size: 12px;">刪除</button>`
+          : "-";
+
+        return `
+          <tr>
+            <td>${escapeHtml(item.name)}</td>
+            <td style="font-weight: 600;">${escapeHtml(item.itemName)}</td>
+            <td style="text-align: right;">$${Number(item.price || 0).toLocaleString()}</td>
+            <td style="text-align: center;">${Number(item.qty || 0)}</td>
+            <td style="text-align: right; font-weight: 600;">$${Number(item.subtotal || 0).toLocaleString()}</td>
+            <td style="color: var(--ink-muted);">${escapeHtml(item.note)}</td>
+            <td style="text-align: center;">${actionCell}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    updateCombinedTotalDisplay();
+  }
+
+  function getAggregatedData(itemsList) {
+    const map = new Map();
+    (itemsList || []).forEach(item => {
+      const key = `${item.itemName}::${item.price}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          name: item.itemName,
+          price: item.price,
+          qty: 0,
+          total: 0,
+          notes: {}
+        });
+      }
+      const entry = map.get(key);
+      entry.qty += item.qty;
+      entry.total += item.subtotal;
+      if (item.note) {
+        entry.notes[item.note] = (entry.notes[item.note] || 0) + item.qty;
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+  }
+
+  function openAdminModal() {
+    if (!currentUser) return;
+    hideAdminBanner();
+    updateTodayBtnLabel();
+    const menuBox = document.getElementById("menuManagerBox");
+    const toggleLockBtn = document.getElementById("toggleLockBtn");
+    if (isSuperAdmin()) {
+      menuBox.classList.remove("hidden");
+      if (toggleLockBtn) toggleLockBtn.classList.remove("hidden");
+    } else {
+      menuBox.classList.add("hidden");
+      if (toggleLockBtn) toggleLockBtn.classList.add("hidden");
+    }
+    document.getElementById("adminModal").classList.remove("hidden");
+    adminLoadPreview();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add("hidden");
+  }
+
+  function renderAdminMenuTable() {
+    if (!isSuperAdmin()) return;
+    const tbody = document.getElementById("adminMenuBody");
+    if (!menuItems || menuItems.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; padding: 12px; color: var(--ink-muted);">尚無菜單資料</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = menuItems.map((m, idx) => `
+      <tr>
+        <td style="font-weight: 600;">${escapeHtml(m.name)}</td>
+        <td style="text-align: right;">
+          <input type="number" id="menuPriceInput_${idx}" value="${Number(m.price)}" min="0" class="w-24 rounded px-2 py-1 text-sm border bg-white text-right" style="border-color: var(--border-stone);">
+        </td>
+        <td style="text-align: center;">
+          <button type="button" onclick="adminUpdateMenuPrice('${escapeHtml(m.name)}', ${idx})" style="color: var(--sage-deep); text-decoration: underline; margin-right: 10px; font-size: 12px; font-weight: 600;">更新價格</button>
+          <button type="button" onclick="adminDeleteMenuItem('${escapeHtml(m.name)}')" style="color: var(--ink-charcoal); text-decoration: underline; font-size: 12px;">刪除</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  async function adminAddMenuItem() {
+    if (!isSuperAdmin()) return;
+    const nameEl = document.getElementById("newMenuItemName");
+    const priceEl = document.getElementById("newMenuItemPrice");
+    const name = nameEl.value.trim();
+    const price = Number(priceEl.value);
+    if (!name || priceEl.value.trim() === "" || isNaN(price) || price < 0) {
+      showAdminBanner("請輸入有效的品項名稱與單價", true);
+      return;
+    }
+    try {
+      const res = await apiCall({
+        action: "saveMenu",
+        op: "add",
+        itemName: name,
+        price: price,
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        menuItems = res.menu || [];
+        nameEl.value = "";
+        priceEl.value = "";
+        renderAdminMenuTable();
+        refreshAllDropdowns();
+        showAdminBanner(`已新增品項「${name} ($${price})」至資料庫`, false);
+      } else {
+        showAdminBanner(res.message || "新增失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "新增失敗", true);
+    }
+  }
+
+  async function adminUpdateMenuPrice(itemName, idx) {
+    if (!isSuperAdmin()) return;
+    const inputEl = document.getElementById(`menuPriceInput_${idx}`);
+    const newPrice = Number(inputEl.value);
+    if (!inputEl || inputEl.value.trim() === "" || isNaN(newPrice) || newPrice < 0) {
+      showAdminBanner("請輸入有效的單價", true);
+      return;
+    }
+    try {
+      const res = await apiCall({
+        action: "saveMenu",
+        op: "update",
+        itemName: itemName,
+        price: newPrice,
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        menuItems = res.menu || [];
+        renderAdminMenuTable();
+        refreshAllDropdowns();
+        showAdminBanner(`已更新「${itemName}」資料庫價格為 $${newPrice}`, false);
+      } else {
+        showAdminBanner(res.message || "更新失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "更新失敗", true);
+    }
+  }
+
+  async function adminDeleteMenuItem(itemName) {
+    if (!isSuperAdmin()) return;
+    try {
+      const res = await apiCall({
+        action: "saveMenu",
+        op: "delete",
+        itemName: itemName,
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        menuItems = res.menu || [];
+        renderAdminMenuTable();
+        refreshAllDropdowns();
+        showAdminBanner(`已從資料庫移除「${itemName}」`, false);
+      } else {
+        showAdminBanner(res.message || "刪除失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "刪除失敗", true);
+    }
+  }
+
+  async function adminLoadPreview() {
+    if (!currentUser) return;
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => adminLoadPreview());
+      return;
+    }
+    const dateStr = document.getElementById("dateSelect").value || getTodayDateStr();
+    try {
+      const res = await apiCall({
+        action: "adminPreview",
+        date: dateStr,
+        idToken: currentUser.idToken
+      });
+      if (res.status !== "success") {
+        if (res.code === "AUTH_REQUIRED") {
+          triggerGoogleSignIn(() => adminLoadPreview());
+          return;
+        }
+        showAdminBanner(res.message || "讀取失敗", true);
+        return;
+      }
+      hideAdminBanner();
+      isLocked = Boolean(res.isLocked);
+      dutyPerson = String(res.dutyPerson || "");
+      if (res.popularEnabled !== undefined) popularEnabled = Boolean(res.popularEnabled);
+      if (Array.isArray(res.popularItems)) popularItems = res.popularItems;
+      if (Array.isArray(res.menu)) menuItems = res.menu;
+      adminAllItems = res.items || [];
+      adminUserTotals = res.userTotals || [];
+      adminGrandTotal = Number(res.grandTotal) || 0;
+      updateLockUI();
+      updatePopularToggleUI();
+      renderAdminMenuTable();
+      renderAdminView(res.date);
+      renderPopularSection();
+    } catch (err) {
+      showAdminBanner(err.message || "讀取失敗", true);
+    }
+  }
+
+  function renderAdminSummaryTable() {
+    const list = getAggregatedData(adminAllItems);
+    const totalQty = list.reduce((acc, x) => acc + x.qty, 0);
+    const tbody = document.getElementById("adminSummaryBody");
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 12px; color: var(--ink-muted);">尚無資料</td></tr>`;
+    } else {
+      const rowsHtml = list.map(item => {
+        const noteText = Object.entries(item.notes).map(([k, v]) => `${k}×${v}`).join("、");
+        return `
+          <tr>
+            <td style="font-weight: 600;">${escapeHtml(item.name)}</td>
+            <td style="text-align: right;">$${item.price.toLocaleString()}</td>
+            <td style="text-align: center; font-weight: 700; color: var(--sage-deep);">${item.qty}</td>
+            <td style="text-align: right; font-weight: 600;">$${item.total.toLocaleString()}</td>
+            <td style="color: var(--ink-muted);">${escapeHtml(noteText)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const sumRow = `
+        <tr style="background-color: var(--bg-warm-stone); font-weight: 700;">
+          <td colspan="2" style="text-align: right;">合計</td>
+          <td style="text-align: center; color: var(--sage-deep);">${totalQty} 個</td>
+          <td style="text-align: right; color: var(--sage-deep);">$${adminGrandTotal.toLocaleString()}</td>
+          <td></td>
+        </tr>
+      `;
+      tbody.innerHTML = rowsHtml + sumRow;
+    }
+    document.getElementById("adminSummaryBox").classList.remove("hidden");
+  }
+
+  function copyAdminSummaryText() {
+    const list = getAggregatedData(adminAllItems);
+    if (list.length === 0) {
+      showAdminBanner("目前沒有可複製的訂餐資料", true);
+      return;
+    }
+    const dateStr = document.getElementById("dateSelect").value || getTodayDateStr();
+    const totalQty = list.reduce((acc, x) => acc + x.qty, 0);
+    const itemLines = list.map(item => {
+      const noteText = Object.entries(item.notes).map(([k, v]) => `${k}×${v}`).join("、");
+      return `${item.name} × ${item.qty} ($${item.total.toLocaleString()})${noteText ? "｜備註：" + noteText : ""}`;
+    });
+    const combined = [
+      `【訂便當 ${dateStr}】電話：034258547`,
+      ...itemLines,
+      `---`,
+      `總計：${totalQty} 個便當 / $${adminGrandTotal.toLocaleString()}`
+    ].join("\n");
+    navigator.clipboard.writeText(combined);
+    showAdminBanner("已複製訂餐統計清單", false);
+  }
+
+  function renderAdminView(dateStr) {
+    const activeDate = dateStr || document.getElementById("dateSelect").value;
+    const meta = document.getElementById("adminPreviewMeta");
+    const dutyBox = document.getElementById("adminDutyBox");
+    const userTotalsBox = document.getElementById("adminUserTotalsBox");
+    const summaryBox = document.getElementById("adminSummaryBox");
+    const listBox = document.getElementById("adminListBox");
+
+    const statusText = isLocked ? "已結單" : "開放訂購中";
+    meta.textContent = `日期分頁：${activeDate}｜狀態：${statusText}｜總筆數：${adminAllItems.length}｜全體總價：$${adminGrandTotal.toLocaleString()}`;
+    meta.classList.remove("hidden");
+
+    if (isLocked) {
+      dutyBox.textContent = dutyPerson
+        ? `★ 本日抽籤結果（負責打電話、樓下等取餐）：【${dutyPerson}】`
+        : `★ 本日已結單（無訂購人可抽取）`;
+      dutyBox.classList.remove("hidden");
+    } else {
+      dutyBox.classList.add("hidden");
+    }
+
+    summaryBox.classList.remove("hidden");
+    userTotalsBox.classList.remove("hidden");
+    listBox.classList.remove("hidden");
+
+    renderAdminSummaryTable();
+
+    document.getElementById("adminGrandTotalText").textContent = "$" + adminGrandTotal.toLocaleString();
+    const userBody = document.getElementById("adminUserTotalsBody");
+    userBody.innerHTML = adminUserTotals.length ? adminUserTotals.map(u => `
+      <tr>
+        <td style="font-weight: 600;">${escapeHtml(u.name)}</td>
+        <td style="text-align: center;">${u.qtyCount}</td>
+        <td style="text-align: right; font-weight: 700; color: var(--sage-deep);">$${(Number(u.total) || 0).toLocaleString()}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="3" style="text-align: center; padding: 12px; color: var(--ink-muted);">尚無資料</td></tr>`;
+
+    const tbody = document.getElementById("adminPreviewBody");
+    tbody.innerHTML = adminAllItems.length ? adminAllItems.map(item => {
+      const safeId = escapeHtml(item.itemId || "");
+      const delBtn = (!isLocked && safeId)
+        ? `<button type="button" onclick="adminDeleteItem('${safeId}')" style="color: var(--ink-charcoal); text-decoration: underline; font-size: 12px;">刪除</button>`
+        : "-";
+      return `
+        <tr>
+          <td>${escapeHtml(item.name)}</td>
+          <td style="font-weight: 600;">${escapeHtml(item.itemName)}</td>
+          <td style="text-align: right;">$${Number(item.price || 0).toLocaleString()}</td>
+          <td style="text-align: center;">${Number(item.qty || 0)}</td>
+          <td style="text-align: right; font-weight: 600;">$${Number(item.subtotal || 0).toLocaleString()}</td>
+          <td style="color: var(--ink-muted);">${escapeHtml(item.note)}</td>
+          <td style="text-align: center;">${delBtn}</td>
+        </tr>
+      `;
+    }).join("") : `<tr><td colspan="7" style="text-align: center; padding: 16px; color: var(--ink-muted);">本日尚無訂購資料</td></tr>`;
+  }
+
+  async function performAdminDelete(itemId) {
+    if (!currentUser || !itemId) return;
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => performAdminDelete(itemId));
+      return;
+    }
+    const dateStr = document.getElementById("dateSelect").value;
+    try {
+      const res = await apiCall({
+        action: "adminDelete",
+        date: dateStr,
+        itemId: itemId,
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        hideAdminBanner();
+        adminAllItems = res.items || [];
+        adminUserTotals = res.userTotals || [];
+        adminGrandTotal = Number(res.grandTotal) || 0;
+        renderAdminView(dateStr);
+        if (currentUser) loadData(dateStr);
+        showAdminBanner("已刪除該筆訂單", false);
+      } else if (res.code === "AUTH_REQUIRED") {
+        triggerGoogleSignIn(() => performAdminDelete(itemId));
+      } else {
+        showAdminBanner(res.message || "刪除失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "刪除失敗", true);
+    }
+  }
+
+  function adminDeleteItem(itemId) {
+    if (!currentUser || !itemId) return;
+    const target = adminAllItems.find(x => x.itemId === itemId);
+    openDeleteConfirmModal("admin", itemId, target ? `${target.name} - ${target.itemName}` : "");
+  }
+
+  async function adminToggleLock() {
+    if (!isSuperAdmin()) {
+      showAdminBanner("僅限 Jamie 可執行結單或抽籤", true);
+      return;
+    }
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => adminToggleLock());
+      return;
+    }
+    const dateStr = document.getElementById("dateSelect").value;
+    try {
+      const res = await apiCall({
+        action: "toggleLock",
+        date: dateStr,
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        hideAdminBanner();
+        isLocked = Boolean(res.isLocked);
+        dutyPerson = String(res.dutyPerson || "");
+        adminAllItems = res.items || [];
+        adminUserTotals = res.userTotals || [];
+        adminGrandTotal = Number(res.grandTotal) || 0;
+        updateLockUI();
+        renderAdminView(dateStr);
+        if (currentUser) loadData(dateStr);
+        if (isLocked) {
+          const drawMsg = dutyPerson ? `，中籤值日生：【${dutyPerson}】` : "";
+          showAdminBanner(`已將 ${dateStr} 設為已結單${drawMsg}`, false);
+        } else {
+          showAdminBanner(`已取消 ${dateStr} 結單並清除抽籤結果`, false);
+        }
+      } else if (res.code === "AUTH_REQUIRED") {
+        triggerGoogleSignIn(() => adminToggleLock());
+      } else {
+        showAdminBanner(res.message || "操作失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "操作失敗", true);
+    }
+  }
+
+  async function adminCreateTodaySheet() {
+    if (!currentUser) return;
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => adminCreateTodaySheet());
+      return;
+    }
+    try {
+      const res = await apiCall({
+        action: "createTodaySheet",
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        isLocked = Boolean(res.isLocked);
+        dutyPerson = String(res.dutyPerson || "");
+        adminAllItems = res.items || [];
+        adminUserTotals = res.userTotals || [];
+        adminGrandTotal = Number(res.grandTotal) || 0;
+        const select = document.getElementById("dateSelect");
+        const dates = res.dates && res.dates.length ? res.dates : [res.date];
+        select.innerHTML = dates.map(d => `<option value="${d}" ${d === res.date ? "selected" : ""}>${d}</option>`).join("");
+        updateLockUI();
+        renderAdminView(res.date);
+        if (currentUser) loadData(res.date);
+        showAdminBanner(`已建立並切換至今日分頁（${res.date}）`, false);
+      } else if (res.code === "AUTH_REQUIRED") {
+        triggerGoogleSignIn(() => adminCreateTodaySheet());
+      } else {
+        showAdminBanner(res.message || "建立今日分頁失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "建立今日分頁失敗", true);
+    }
+  }
+
+  function updatePopularToggleUI() {
+    const btn = document.getElementById("togglePopularBtn");
+    if (!btn) return;
+    btn.textContent = popularEnabled ? "最受歡迎便當：已開啟" : "最受歡迎便當：已關閉";
+  }
+
+  function quickAddPopularBento(idx) {
+    if (isLocked) return;
+    const item = (popularItems || [])[idx];
+    if (!item) return;
+    let targetRow = -1;
+    for (let i = 0; i < ROW_COUNT; i++) {
+      const n = document.getElementById(`name_${i}`).value.trim();
+      if (!n) {
+        targetRow = i;
+        break;
+      }
+    }
+    if (targetRow === -1) {
+      showBanner("登記表單已滿（3 列），請先送出登記後再帶入", true);
+      return;
+    }
+    hideBanner();
+    clearSubmitError();
+    const sel = document.getElementById(`name_${targetRow}`);
+    sel.value = item.name;
+    onRowMenuSelect(targetRow, true);
+    document.getElementById(`qty_${targetRow}`).value = 1;
+    calcBatchTotal();
+    document.getElementById("formSection").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function renderPopularSection() {
+    const section = document.getElementById("popularSection");
+    const listEl = document.getElementById("popularList");
+    if (!popularEnabled || !popularItems || popularItems.length === 0) {
+      section.classList.add("hidden");
+      listEl.innerHTML = "";
+      return;
+    }
+
+    const top3 = popularItems.slice(0, 3);
+    listEl.innerHTML = top3.map((item, idx) => {
+      const rankNum = idx + 1;
+      const rankStr = String(item.rank || rankNum).padStart(2, "0");
+      const badgeCls = rankNum === 1 ? "rank-badge-1" : (rankNum === 2 ? "rank-badge-2" : "rank-badge-3");
+      const qtyNum = Number(item.qty) || 0;
+      const addBtnHtml = isLocked
+        ? ""
+        : `<button type="button" onclick="quickAddPopularBento(${idx})" class="quick-add-btn shrink-0">+1 帶入</button>`;
+
+      return `
+        <div class="py-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="frequent-rank-badge ${badgeCls}">${escapeHtml(rankStr)}</span>
+            <span class="text-sm font-semibold truncate" style="color: var(--ink-charcoal);">${escapeHtml(item.name)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-bold px-2.5 py-1 rounded" style="background-color: var(--sage-soft); color: var(--sage-deep);">已訂 ${qtyNum.toLocaleString()} 個</span>
+            ${addBtnHtml}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    section.classList.remove("hidden");
+  }
+
+  async function adminTogglePopular() {
+    if (!isSuperAdmin()) {
+      showAdminBanner("僅限 Jamie 可切換最受歡迎便當區塊", true);
+      return;
+    }
+    if (isTokenExpired(currentUser.idToken)) {
+      triggerGoogleSignIn(() => adminTogglePopular());
+      return;
+    }
+    try {
+      const res = await apiCall({
+        action: "togglePopular",
+        idToken: currentUser.idToken
+      });
+      if (res.status === "success") {
+        popularEnabled = Boolean(res.popularEnabled);
+        popularItems = Array.isArray(res.popularItems) ? res.popularItems : [];
+        updatePopularToggleUI();
+        renderPopularSection();
+        showAdminBanner(popularEnabled ? "已開啟最受歡迎便當區塊" : "已關閉最受歡迎便當區塊", false);
+      } else if (res.code === "AUTH_REQUIRED") {
+        triggerGoogleSignIn(() => adminTogglePopular());
+      } else {
+        showAdminBanner(res.message || "切換失敗", true);
+      }
+    } catch (err) {
+      showAdminBanner(err.message || "切換失敗", true);
+    }
+  }
+
+  function formatPriceHtml(amount, sizeClass = "") {
+    const numStr = (Number(amount) || 0).toLocaleString();
+    return `<span class="price-currency">$</span><span class="price-num ${sizeClass}">${numStr}</span>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+</script>
+</body>
+</html>

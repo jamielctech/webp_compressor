@@ -1,0 +1,673 @@
+/* Shared Office Ordering UI Stylesheet */
+:root {
+  /* Core Palette */
+  --bg-warm-stone: #f4f4f4;
+  --surface-card: #ffffff;
+  --surface-subtle: #fafafa;
+  --surface-muted: #f2f2f2;
+  --border-stone: #ededed;
+  --border-strong: #e0e0e0;
+  --ink-charcoal: #151516;
+  --ink-muted: #58595b;
+  --ink-light: #9c9c9c;
+
+  /* Primary Brand Red */
+  --sage-main: #e02e24;
+  --sage-deep: #e02e24;
+  --sage-hover: #c51e14;
+  --sage-soft: #fdeeed;
+  --sage-border: #fca8a7;
+  --sage-grad-start: #f44250;
+  --sage-grad-end: #e02e24;
+
+  /* Semantic Status Colors */
+  --status-ok: #25b513;
+  --status-ok-soft: #eef9ed;
+  --notice-bg: #fff5b2;
+  --notice-ink: #925926;
+
+  /* Vendor Brand Colors */
+  --vendor-uni-blue: #1f5fa9;
+  --vendor-uni-orange: #ea5404;
+  --vendor-momo-pink: #ff00b4;
+  --vendor-momo-pink-dark: #d90098;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+  background-color: var(--bg-warm-stone);
+  color: var(--ink-charcoal);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Card & Surface Hierarchy */
+.card-surface {
+  background-color: var(--surface-card);
+  border-color: var(--border-stone);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+header.card-surface {
+  border-bottom: 2px solid var(--sage-main);
+  box-shadow: 0 2px 6px rgba(224, 46, 36, 0.06);
+}
+
+/* Section Accent Title Bar */
+#formSection h2,
+#frequentSection h2,
+#editModal h2,
+#adminModal h2,
+#deleteConfirmModal h2 {
+  position: relative;
+  padding-left: 10px;
+}
+
+#formSection h2::before,
+#frequentSection h2::before,
+#editModal h2::before,
+#adminModal h2::before,
+#deleteConfirmModal h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 15px;
+  background-color: var(--sage-main);
+  border-radius: 2px;
+}
+
+/* Amount Highlight Bar */
+#totalAmount {
+  color: var(--sage-deep);
+  letter-spacing: -0.02em;
+}
+
+/* Base Pill Link */
+.sage-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--sage-grad-start), var(--sage-grad-end));
+  border: 1px solid rgba(224, 46, 36, 0.25);
+  box-shadow: 0 2px 6px rgba(224, 46, 36, 0.16);
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sage-pill-link:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 4px 10px rgba(224, 46, 36, 0.22);
+}
+
+.sage-pill-link svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s ease;
+}
+
+.sage-pill-link:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* Vendor-branded Pills: 萬家福 (Blue + Orange) & momo (Magenta Pink) */
+.vendor-pill-uni {
+  background: linear-gradient(135deg, var(--vendor-uni-blue) 0%, #1a4f8f 55%, var(--vendor-uni-orange) 100%);
+  border: 1px solid rgba(31, 95, 169, 0.35);
+  box-shadow: 0 2px 6px rgba(31, 95, 169, 0.22);
+  color: #ffffff;
+}
+
+.vendor-pill-uni:hover {
+  box-shadow: 0 4px 10px rgba(234, 84, 4, 0.28);
+}
+
+.vendor-pill-momo {
+  background: linear-gradient(135deg, var(--vendor-momo-pink) 0%, var(--vendor-momo-pink-dark) 100%);
+  border: 1px solid rgba(255, 0, 180, 0.35);
+  box-shadow: 0 2px 6px rgba(255, 0, 180, 0.22);
+  color: #ffffff;
+}
+
+.vendor-pill-momo:hover {
+  box-shadow: 0 4px 10px rgba(255, 0, 180, 0.32);
+}
+
+/* Primary Action Button */
+.sage-primary-btn {
+  background: linear-gradient(135deg, var(--sage-grad-start), var(--sage-grad-end));
+  color: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(224, 46, 36, 0.18);
+  transition: filter 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+}
+
+.sage-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+  background-color: var(--sage-hover);
+}
+
+.sage-primary-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.sage-primary-btn:disabled {
+  background: var(--border-strong);
+  color: var(--ink-light);
+  box-shadow: none;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Form Controls Focus State */
+input[type="text"],
+input[type="number"],
+select {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--sage-main) !important;
+  box-shadow: 0 0 0 2px rgba(224, 46, 36, 0.12);
+}
+
+/* Lock & Status Badges */
+#lockBadge {
+  background-color: var(--sage-soft) !important;
+  color: var(--sage-deep) !important;
+  border: 1px solid var(--sage-border);
+  border-radius: 3px;
+}
+
+/* Data Tables */
+.default-html-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+.default-html-table th,
+.default-html-table td {
+  border: 1px solid var(--border-stone);
+  padding: 9px 10px;
+  vertical-align: middle;
+  word-break: break-word;
+}
+
+.default-html-table thead th {
+  background-color: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.default-html-table tbody tr:hover {
+  background-color: #fffbfa;
+}
+
+/* Column Widths - index.html */
+.col-order-name { width: 12%; }
+.col-order-item { width: 31%; }
+.col-order-price { width: 11%; }
+.col-order-qty { width: 8%; }
+.col-order-sub { width: 12%; }
+.col-order-note { width: 14%; }
+.col-order-action { width: 12%; }
+
+.col-admin-name { width: 12%; }
+.col-admin-item { width: 31%; }
+.col-admin-price { width: 11%; }
+.col-admin-qty { width: 8%; }
+.col-admin-sub { width: 12%; }
+.col-admin-note { width: 14%; }
+.col-admin-action { width: 12%; }
+
+.col-sum-item { width: 32%; }
+.col-sum-price { width: 12%; }
+.col-sum-qty { width: 10%; }
+.col-sum-total { width: 14%; }
+.col-sum-note { width: 20%; }
+.col-sum-platform { width: 12%; }
+
+.col-user-name { width: 45%; }
+.col-user-count { width: 25%; }
+.col-user-total { width: 30%; }
+
+/* Batch Order Row Grid - index.html */
+.batch-row-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  align-items: center;
+  border-radius: 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.batch-row-grid:hover {
+  border-color: var(--sage-border) !important;
+  background-color: #fffcfb !important;
+}
+
+@media (min-width: 768px) {
+  .batch-row-grid {
+    grid-template-columns: 22% 35% 9% 12% 13% 9%;
+    gap: 0;
+  }
+  .batch-row-grid > div {
+    padding-right: 8px;
+  }
+  .batch-row-grid > div:last-child {
+    padding-right: 0;
+  }
+}
+
+/* Frequent Rank Badge - index.html */
+.frequent-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--sage-main);
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(224, 46, 36, 0.25);
+}
+
+/* Admin Meta Highlight */
+#adminPreviewMeta {
+  background-color: var(--notice-bg) !important;
+  color: var(--notice-ink) !important;
+  border-color: #f2e08a !important;
+}
+
+/* Parsing Funnel Animation */
+@keyframes funnelPulse {
+  0%, 100% { transform: scaleY(0.86); opacity: 0.78; }
+  50% { transform: scaleY(1.08); opacity: 1; }
+}
+@keyframes funnelDrop {
+  0% { transform: translateY(-2px); opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { transform: translateY(3px); opacity: 0.3; }
+}
+.funnel-anim {
+  transform-origin: center;
+  animation: funnelPulse 0.65s ease-in-out infinite;
+}
+.funnel-drop {
+  animation: funnelDrop 0.55s ease-in-out infinite;
+}
+
+/* Bento Specific Helpers (bindang.html) */
+.status-chip-open {
+  background-color: var(--status-ok-soft);
+  color: var(--status-ok);
+  border-radius: 3px;
+}
+
+.bento-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sage-deep);
+  background-color: var(--sage-soft);
+  border: 1px solid var(--sage-border);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bento-link-btn:hover {
+  background-color: var(--sage-main);
+  color: #ffffff;
+  border-color: var(--sage-main);
+}
+
+/* PDD Style TOP 3 Ranking Badges */
+.rank-badge-1 {
+  background: linear-gradient(135deg, #f44250, #e02e24) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 5px rgba(224, 46, 36, 0.28);
+}
+
+.rank-badge-2 {
+  background: linear-gradient(135deg, #ff7a45, #fa541c) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 5px rgba(250, 84, 28, 0.24);
+}
+
+.rank-badge-3 {
+  background-color: #fdeeed !important;
+  color: #e02e24 !important;
+  border: 1px solid #fca8a7;
+  box-shadow: none !important;
+}
+
+.top-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background-color: var(--sage-main);
+  color: #ffffff;
+  line-height: 1.5;
+}
+
+.quick-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sage-deep);
+  background-color: #ffffff;
+  border: 1px solid var(--sage-border);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.quick-add-btn:hover:not(:disabled) {
+  background-color: var(--sage-main);
+  color: #ffffff;
+  border-color: var(--sage-main);
+}
+
+.quick-add-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Processing Spinner Tag (replaces funnel icon) */
+.processing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: var(--sage-soft);
+  color: var(--sage-deep);
+  border: 1px solid var(--sage-border);
+  white-space: nowrap;
+}
+
+@keyframes pddSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.spin-ring {
+  width: 11px;
+  height: 11px;
+  border: 2px solid rgba(224, 46, 36, 0.25);
+  border-top-color: var(--sage-main);
+  border-radius: 50%;
+  animation: pddSpin 0.65s linear infinite;
+  display: inline-block;
+}
+
+/* =========================================================
+   v4 PDD Visual Polish Enhancements
+   1. Frameless white cards floating on #f4f4f4 canvas
+   2. Price display: small $ symbol + bold large number
+   3. Status chips: Trust Green (#25b513) & Warm Red (#e02e24)
+   4. Compact square quantity stepper (#f2f2f2)
+   5. High-contrast checkout / total bar
+   ========================================================= */
+
+/* 1. Frameless card hierarchy */
+.card-surface {
+  border: none !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+  border-radius: 6px;
+}
+
+header.card-surface {
+  border-bottom: 2px solid var(--sage-main) !important;
+  box-shadow: 0 2px 8px rgba(224, 46, 36, 0.06) !important;
+}
+
+.default-html-table th,
+.default-html-table td {
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid var(--border-stone);
+}
+
+.default-html-table thead th {
+  border-top: 1px solid var(--border-stone);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.default-html-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 2. Small $ symbol + large bold price number */
+.price-currency {
+  font-size: 0.72em;
+  font-weight: 700;
+  margin-right: 1px;
+  vertical-align: baseline;
+  color: inherit;
+}
+
+.price-num {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Semantic status chips (Trust Green & Warm Red) */
+.status-chip-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--status-ok-soft);
+  color: var(--status-ok);
+  border: 1px solid rgba(37, 181, 19, 0.25);
+  line-height: 1.4;
+}
+
+.status-chip-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--sage-soft);
+  color: var(--sage-deep);
+  border: 1px solid var(--sage-border);
+  line-height: 1.4;
+}
+
+/* 4. Compact square quantity stepper */
+.qty-stepper {
+  display: flex;
+  align-items: stretch;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: #ffffff;
+  border: 1px solid var(--border-strong);
+}
+
+.qty-stepper .qty-step-btn {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: none;
+  background-color: var(--surface-muted);
+  color: var(--ink-charcoal);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  user-select: none;
+}
+
+.qty-stepper .qty-step-btn:hover {
+  background-color: var(--border-strong);
+  color: #000000;
+}
+
+.qty-stepper .qty-step-btn:active {
+  background-color: #d2d2d2;
+}
+
+.qty-stepper input[type="number"] {
+  border: none !important;
+  box-shadow: none !important;
+  background-color: #ffffff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. High-contrast checkout / total bar */
+.checkout-bar {
+  background-color: #ffffff;
+  border-top: 1px solid var(--border-stone) !important;
+  margin: 12px -16px -16px -16px;
+  padding: 12px 16px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #fff8f7 0%, #ffffff 55%);
+}
+
+.checkout-bar .sage-primary-btn {
+  padding: 10px 28px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+}
+
+.total-highlight-card {
+  background: linear-gradient(90deg, #fff5f4 0%, #ffffff 65%);
+  border-left: 4px solid var(--sage-main) !important;
+}
+
+.batch-row-grid {
+  border: none !important;
+  border-bottom: 1px solid var(--border-stone) !important;
+  background-color: var(--surface-subtle) !important;
+}
+
+.batch-row-grid:last-child {
+  border-bottom: none !important;
+}
+
+/* v5: Batch Form Header Row & PDD-style Horizontal Stepper */
+.batch-header-row {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding: 6px 10px;
+  background-color: var(--surface-subtle);
+  border-top: 1px solid var(--border-stone);
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 4px 4px 0 0;
+}
+
+@media (min-width: 768px) {
+  .batch-header-row {
+    display: grid;
+    align-items: center;
+  }
+}
+
+.qty-stepper {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  border: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+.qty-stepper .qty-step-btn {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  border-radius: 4px !important;
+  background-color: #ebebeb !important;
+  color: #58595b !important;
+  border: none !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  cursor: pointer;
+}
+
+.qty-stepper .qty-step-btn:hover {
+  background-color: #dcdcdc !important;
+  color: #151516 !important;
+}
+
+.qty-stepper .qty-step-btn:active {
+  background-color: #c8c8c8 !important;
+}
+
+.qty-stepper input[type="number"] {
+  width: 38px !important;
+  min-width: 32px !important;
+  height: 28px !important;
+  border: 1px solid var(--border-stone) !important;
+  border-radius: 3px !important;
+  padding: 0 2px !important;
+  text-align: center !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  background-color: #ffffff !important;
+  -moz-appearance: textfield;
+}
+
+.qty-stepper input[type="number"]::-webkit-outer-spin-button,
+.qty-stepper input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
